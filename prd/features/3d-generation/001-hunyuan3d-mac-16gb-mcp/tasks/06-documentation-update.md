@@ -60,7 +60,7 @@ Update project documentation to cover Mac 16GB setup, MCP server usage, and Zepe
   5. Import simplified.simplified_glb_path into Blender
   ```
 
-- [ ] Add a **Zepeto Workflow** section explaining:
+- [x] Add a **Zepeto Workflow** section explaining:
   1. Generate mesh from reference image (automated)
   2. Simplify for Zepeto poly budget (automated, 8000 faces default)
   3. Import to Blender for retopology (manual)
