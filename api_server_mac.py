@@ -25,7 +25,7 @@ from fastapi.responses import JSONResponse, FileResponse
 
 from hy3dgen.rembg import BackgroundRemover
 from hy3dgen.shapegen import Hunyuan3DDiTFlowMatchingPipeline, FloaterRemover, DegenerateFaceRemover, FaceReducer
-from hy3dgen.utils_device import get_device, empty_cache, get_generator, configure_mps_env
+from hy3dgen.utils_device import get_device, empty_cache, get_generator, configure_mps_env, check_memory_budget, get_memory_info
 
 LOGDIR = '.'
 SAVE_DIR = 'gradio_cache'
@@ -146,6 +146,10 @@ class ModelWorker:
 
     @torch.inference_mode()
     def generate(self, uid, params):
+        # Pre-flight memory check
+        if not check_memory_budget(required_gb=5.0):
+            logger.warning('Low memory — proceeding anyway. Close other apps if generation fails with OOM.')
+
         if 'image' in params:
             image = params["image"]
             image = load_image_from_base64(image)
@@ -190,13 +194,11 @@ class ModelWorker:
 
         empty_cache()
 
-        # Memory logging
-        if torch.backends.mps.is_available():
-            try:
-                allocated = torch.mps.current_allocated_memory() / 1024**3
-                logger.info(f'MPS memory after generation: {allocated:.2f} GB')
-            except Exception:
-                pass
+        # Post-generation memory diagnostics
+        mem_info = get_memory_info()
+        logger.info(f'Post-generation memory: {mem_info}')
+        if mem_info.get('mps_allocated_gb', 0) > 2.0:
+            logger.warning(f'MPS memory not fully released: {mem_info["mps_allocated_gb"]}GB still allocated')
 
         # Update progress to completed
         job_progress[str(uid)] = {

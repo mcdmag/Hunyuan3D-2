@@ -30,6 +30,9 @@ accelerate
 #scikit-learn
 #scikit-image
 
+# Memory monitoring
+psutil
+
 # Demo only
 gradio
 fastapi
