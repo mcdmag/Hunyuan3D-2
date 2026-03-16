@@ -46,5 +46,5 @@ Patch `enable_flashvdm` in `Hunyuan3DDiTPipeline` to explicitly free the old VAE
 
 - [x] Run `python -m py_compile hy3dgen/shapegen/pipelines.py` — exit code 0
 - [x] Run `python -c "from hy3dgen.shapegen.pipelines import Hunyuan3DDiTFlowMatchingPipeline; print('OK')"` — prints OK
-- [ ] Run `python -c "import inspect; from hy3dgen.shapegen.pipelines import Hunyuan3DDiTPipeline; src = inspect.getsource(Hunyuan3DDiTPipeline.enable_flashvdm); assert 'free_model' in src, 'free_model not found in enable_flashvdm'; assert src.count(\"device='cpu'\") >= 2, 'Both VAE loads must use device=cpu'; print('enable_flashvdm patch verified')"` — prints verified message
+- [x] Run `python -c "import inspect; from hy3dgen.shapegen.pipelines import Hunyuan3DDiTPipeline; src = inspect.getsource(Hunyuan3DDiTPipeline.enable_flashvdm); assert 'free_model' in src, 'free_model not found in enable_flashvdm'; assert src.count(\"device='cpu'\") >= 2, 'Both VAE loads must use device=cpu'; print('enable_flashvdm patch verified')"` — prints verified message
 - [ ] Run `grep -n "device='cuda'" hy3dgen/shapegen/pipelines.py` — returns zero matches inside `enable_flashvdm` method body
