@@ -231,7 +231,7 @@ def test_mcp_simplify_tool():
               print(f'  FAILED: {e}')
   ```
 
-- [ ] Verify the Definition of Done checklist from README.md:
+- [x] Verify the Definition of Done checklist from README.md:
   - `python -c "from hy3dgen.shapegen import Hunyuan3DDiTFlowMatchingPipeline; print('OK')"` succeeds
   - `python -m py_compile api_server_mac.py` succeeds
   - `python -m py_compile mcp_server.py` succeeds
