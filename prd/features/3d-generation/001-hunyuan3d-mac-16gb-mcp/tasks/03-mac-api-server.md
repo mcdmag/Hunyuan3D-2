@@ -106,5 +106,5 @@ Create a Mac-optimized version of `api_server.py` that uses sequential loading, 
 ## Verification
 
 - [x] Run `python -m py_compile api_server_mac.py` — exit code 0
-- [ ] Run `grep -n "device='cuda'" api_server_mac.py` — returns zero matches
+- [x] Run `grep -n "device='cuda'" api_server_mac.py` — returns zero matches
 - [ ] Run `grep -n "torch.cuda" api_server_mac.py` — returns zero matches (except comments)
