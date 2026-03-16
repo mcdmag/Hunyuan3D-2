@@ -40,6 +40,7 @@ from hy3dgen.shapegen import Hunyuan3DDiTFlowMatchingPipeline, FloaterRemover, D
     MeshSimplifier
 from hy3dgen.texgen import Hunyuan3DPaintPipeline
 from hy3dgen.text2image import HunyuanDiTPipeline
+from hy3dgen.utils_device import get_device, empty_cache, get_generator
 
 LOGDIR = '.'
 
@@ -148,11 +149,11 @@ class ModelWorker:
                  model_path='tencent/Hunyuan3D-2mini',
                  tex_model_path='tencent/Hunyuan3D-2',
                  subfolder='hunyuan3d-dit-v2-mini-turbo',
-                 device='cuda',
+                 device=None,
                  enable_tex=False):
         self.model_path = model_path
         self.worker_id = worker_id
-        self.device = device
+        self.device = device or get_device()
         logger.info(f"Loading the model {model_path} on worker {worker_id} ...")
 
         self.rembg = BackgroundRemover()
@@ -202,7 +203,7 @@ class ModelWorker:
             mesh = trimesh.load(BytesIO(base64.b64decode(params["mesh"])), file_type='glb')
         else:
             seed = params.get("seed", 1234)
-            params['generator'] = torch.Generator(self.device).manual_seed(seed)
+            params['generator'] = get_generator(seed, self.device)
             params['octree_resolution'] = params.get("octree_resolution", 128)
             params['num_inference_steps'] = params.get("num_inference_steps", 5)
             params['guidance_scale'] = params.get('guidance_scale', 5.0)
@@ -225,7 +226,7 @@ class ModelWorker:
             save_path = os.path.join(SAVE_DIR, f'{str(uid)}.{type}')
             mesh.export(save_path)
 
-        torch.cuda.empty_cache()
+        empty_cache()
         return save_path, uid
 
 
@@ -257,8 +258,8 @@ async def generate(request: Request):
             "error_code": 1,
         }
         return JSONResponse(ret, status_code=404)
-    except torch.cuda.CudaError as e:
-        print("Caught torch.cuda.CudaError:", e)
+    except RuntimeError as e:
+        print("Caught RuntimeError:", e)
         ret = {
             "text": server_error_msg,
             "error_code": 1,
@@ -303,7 +304,7 @@ if __name__ == "__main__":
     parser.add_argument("--port", type=int, default=8081)
     parser.add_argument("--model_path", type=str, default='tencent/Hunyuan3D-2mini')
     parser.add_argument("--tex_model_path", type=str, default='tencent/Hunyuan3D-2')
-    parser.add_argument("--device", type=str, default="cuda")
+    parser.add_argument("--device", type=str, default=None)
     parser.add_argument("--limit-model-concurrency", type=int, default=5)
     parser.add_argument('--enable_tex', action='store_true')
     args = parser.parse_args()
@@ -311,6 +312,7 @@ if __name__ == "__main__":
 
     model_semaphore = asyncio.Semaphore(args.limit_model_concurrency)
 
-    worker = ModelWorker(model_path=args.model_path, device=args.device, enable_tex=args.enable_tex,
+    device = args.device or get_device()
+    worker = ModelWorker(model_path=args.model_path, device=device, enable_tex=args.enable_tex,
                          tex_model_path=args.tex_model_path)
     uvicorn.run(app, host=args.host, port=args.port, log_level="info")

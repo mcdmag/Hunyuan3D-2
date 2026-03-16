@@ -31,9 +31,10 @@ class HunyuanDiTPipeline:
     def __init__(
         self,
         model_path="Tencent-Hunyuan/HunyuanDiT-v1.1-Diffusers-Distilled",
-        device='cuda'
+        device=None
     ):
-        self.device = device
+        from hy3dgen.utils_device import get_device
+        self.device = device or get_device()
         self.pipe = AutoPipelineForText2Image.from_pretrained(
             model_path,
             torch_dtype=torch.float16,
