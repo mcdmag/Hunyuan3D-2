@@ -79,5 +79,5 @@ Create a device resolver utility and patch all hardcoded `device='cuda'` referen
 - [x] Run `python -m py_compile hy3dgen/utils_device.py` — exit code 0
 - [x] Run `python -m py_compile hy3dgen/shapegen/pipelines.py` — exit code 0
 - [x] Run `python -m py_compile api_server.py` — exit code 0
-- [ ] Run `python -c "from hy3dgen.utils_device import get_device; print(get_device())"` — prints 'mps' on Mac
+- [x] Run `python -c "from hy3dgen.utils_device import get_device; print(get_device())"` — prints 'mps' on Mac
 - [ ] Run `grep -rn "device='cuda'" hy3dgen/shapegen/pipelines.py api_server.py hy3dgen/text2image.py` — returns zero matches
