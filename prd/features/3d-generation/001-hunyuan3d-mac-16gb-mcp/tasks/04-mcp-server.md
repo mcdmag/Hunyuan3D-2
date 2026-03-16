@@ -113,7 +113,7 @@ async def simplify_for_zepeto(
   ```
   **Do NOT use `from mcp.server import Server`** — that is the low-level class (`mcp.server.lowlevel.server.Server`) which has no `.tool()` method. It would crash with `AttributeError: 'Server' object has no attribute 'tool'`.
 
-- [ ] Error handling: catch `httpx.ConnectError` and `httpx.TimeoutException` in each tool that calls the HTTP server. Raise `RuntimeError` with a message that includes the server address and the command to start it. (See concrete patterns in Tool 1 and Tool 2 above.)
+- [x] Error handling: catch `httpx.ConnectError` and `httpx.TimeoutException` in each tool that calls the HTTP server. Raise `RuntimeError` with a message that includes the server address and the command to start it. (See concrete patterns in Tool 1 and Tool 2 above.)
 
 - [ ] Add a `main()` entry point using the **FastMCP** run pattern. Do NOT manually wire `stdio_server` — that is the low-level pattern:
   ```python
