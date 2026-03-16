@@ -67,22 +67,29 @@ Create a Mac-optimized version of `api_server.py` that uses sequential loading, 
   params['callback_steps'] = 1
   ```
 
-- [ ] Update the `/status/{uid}` endpoint to return progress info:
+- [ ] Update the `/status/{uid}` endpoint to return `glb_path` (a server-side filesystem path) instead of `model_base64`. The existing `api_server.py` returns `model_base64` (base64-encoded binary) but the MCP server needs a file path, not binary data. Change the completed response to:
+  ```python
+  response = {'status': 'completed', 'glb_path': save_file_path}
+  ```
+  Also add progress info when available:
   ```python
   if uid_str in job_progress:
       progress = job_progress[uid_str]
       response['phase'] = progress.get('phase', 'unknown')
       response['progress_pct'] = int((progress['step'] / max(progress['total'], 1)) * 100)
   ```
+  Note: this changes the API contract from the original `api_server.py`. The Blender addon connects to `/send` + `/status` — verify `blender_addon.py` to confirm it does not depend on `model_base64` in the status response before making this change.
 
 - [ ] Update argparse defaults:
-  - `--device` default: `None` (auto-detect)
+  - `--device` default: `None` (auto-detect via `get_device()`)
   - `--model_path` default: `'tencent/Hunyuan3D-2mini'`
   - Add `--octree_resolution` argument with default `128`
-  - Add `--sequential` flag (default True for Mac)
+  - Do NOT add a `--sequential` flag — sequential inference is always enabled in `api_server_mac.py` (it is the defining characteristic of this server). Wiring it as an optional flag creates dead code since `enable_sequential_inference()` is called unconditionally in `ModelWorker.__init__`.
 
-- [ ] Add mesh validation before returning GLB:
+- [ ] Add mesh validation before returning GLB. Add `import numpy as np` at the top of `api_server_mac.py` if not already present (it is not in the original `api_server.py` imports). Then add:
   ```python
+  import numpy as np  # ensure this is in top-level imports
+
   def validate_mesh(mesh):
       if mesh is None:
           raise ValueError('Generation produced no mesh')

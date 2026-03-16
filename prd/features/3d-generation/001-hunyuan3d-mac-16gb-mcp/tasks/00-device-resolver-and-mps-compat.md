@@ -60,16 +60,19 @@ Create a device resolver utility and patch all hardcoded `device='cuda'` referen
   - Change `--device` default from `"cuda"` to `None` and resolve with `get_device()` if None
   - Replace `torch.cuda.empty_cache()` (line 228) with `empty_cache()` from utils_device
   - Replace `torch.cuda.CudaError` catch (line 260) with `RuntimeError` catch
-  - Replace `torch.Generator(self.device)` (line 205) with `get_generator(seed, self.device)`
+  - Replace `torch.Generator(self.device).manual_seed(seed)` (line 205) with `get_generator(seed, self.device)`. **Important:** `get_generator` already calls `.manual_seed(seed)` internally — do NOT chain `.manual_seed(seed)` again after calling `get_generator`, or the seed will be applied twice.
 
-- [ ] In `gradio_app.py`: verify existing MPS detection is consistent with new resolver (read-only check, minimal changes)
+- [ ] In `gradio_app.py`: verify existing MPS detection is consistent with new resolver. Run: `grep -n "mps\|PYTORCH_MPS" gradio_app.py`. If it uses `torch.backends.mps.is_available()` directly (without routing through `get_device()`), that is acceptable — no change needed. If it manually sets `PYTORCH_MPS_HIGH_WATERMARK_RATIO`, remove that line since `configure_mps_env()` handles it. This is a read-mostly step.
 
-- [ ] Set environment variable in device resolver module init:
+- [ ] Add a `configure_mps_env()` function to `hy3dgen/utils_device.py` (do NOT set env vars at module import time — that is a side effect that surprises callers and pollutes test environments):
   ```python
-  import os
-  if not os.environ.get('PYTORCH_MPS_HIGH_WATERMARK_RATIO'):
-      os.environ['PYTORCH_MPS_HIGH_WATERMARK_RATIO'] = '0.0'
+  def configure_mps_env():
+      """Call this explicitly at server startup, not at import time."""
+      import os
+      if not os.environ.get('PYTORCH_MPS_HIGH_WATERMARK_RATIO'):
+          os.environ['PYTORCH_MPS_HIGH_WATERMARK_RATIO'] = '0.0'
   ```
+  Call `configure_mps_env()` from the `if __name__ == '__main__':` block of `api_server_mac.py`, before the model is loaded.
 
 ## Verification
 

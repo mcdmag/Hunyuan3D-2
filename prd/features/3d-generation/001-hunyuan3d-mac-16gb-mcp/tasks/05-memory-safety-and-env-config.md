@@ -8,12 +8,11 @@ Add memory monitoring, safety guards, and environment configuration to prevent O
 
 ## Checklist
 
-- [ ] Add memory monitoring to `hy3dgen/utils_device.py`:
+- [ ] Add memory monitoring to `hy3dgen/utils_device.py`. **Do NOT add `import psutil` at the module top level** — this would break `import hy3dgen` on systems without psutil installed. Use a lazy import inside the function body instead:
   ```python
-  import psutil
-  
   def get_memory_info() -> dict:
       """Get current memory usage info for diagnostics."""
+      import psutil  # lazy import — psutil is optional; avoids breaking `import hy3dgen` if not installed
       process = psutil.Process()
       rss = process.memory_info().rss / 1024**3  # GB
       system = psutil.virtual_memory()
@@ -46,11 +45,11 @@ Add memory monitoring, safety guards, and environment configuration to prevent O
       return True
   ```
 
-- [ ] Add a pre-flight memory check in `api_server_mac.py` `generate()` method before running inference:
+- [ ] Add a pre-flight memory check in `api_server_mac.py` `generate()` method before running inference. Note: `check_memory_budget` is advisory only — it warns but does not block generation. This is intentional; the user may have reclaimed memory that psutil doesn't reflect immediately:
   ```python
   from hy3dgen.utils_device import check_memory_budget, get_memory_info
   if not check_memory_budget(required_gb=5.0):
-      logger.warning('Proceeding despite low memory...')
+      logger.warning('Low memory — proceeding anyway. Close other apps if generation fails with OOM.')
   ```
 
 - [ ] Add post-generation memory cleanup assertion in `api_server_mac.py`:

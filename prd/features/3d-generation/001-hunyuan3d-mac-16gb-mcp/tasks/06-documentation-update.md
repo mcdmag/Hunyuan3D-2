@@ -1,5 +1,8 @@
 # Task 06: Documentation Update
 
+## Prerequisites
+**Depends on Task 03** (creates `api_server_mac.py`) and **Task 04** (creates `mcp_server.py`). The verification step `python -m py_compile api_server_mac.py` will fail if Task 03 has not been completed.
+
 ## Goal
 Update project documentation to cover Mac 16GB setup, MCP server usage, and Zepeto workflow.
 

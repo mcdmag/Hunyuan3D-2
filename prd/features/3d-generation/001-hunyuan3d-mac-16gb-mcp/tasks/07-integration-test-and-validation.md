@@ -36,9 +36,13 @@ def test_pipeline_lazy_load():
         device=device,
         lazy=True,
     )
-    # All models should be on CPU
+    # All models should be on CPU — MPS counter will be ~0 since no tensors are on MPS yet
+    # Note: this assertion is trivially true (MPS counter is always 0 before any forward pass)
+    # The meaningful check is that CPU RAM increased (model weights are in RAM) but MPS is empty
     mem = get_memory_info()
-    assert mem.get('mps_allocated_gb', 0) < 1.0, f'Models loaded to MPS in lazy mode: {mem}'
+    assert mem.get('mps_allocated_gb', 0) < 0.1, f'Unexpected MPS allocation in lazy mode: {mem}'
+    # Verify CPU RAM is nonzero (model is loaded somewhere)
+    assert mem.get('process_rss_gb', 0) > 0.5, f'RSS suspiciously low — model may not have loaded: {mem}'
     del pipeline
 ```
 
@@ -61,7 +65,11 @@ def test_shape_generation():
     pipeline.enable_flashvdm(mc_algo='mc')
     pipeline.enable_sequential_inference()
     
-    image = Image.open('assets/demo.png').convert('RGBA')
+    # Use absolute path so the test works regardless of working directory
+    from pathlib import Path
+    demo_image_path = Path(__file__).parent.parent / 'assets' / 'demo.png'
+    assert demo_image_path.exists(), f'Test asset not found: {demo_image_path}. Run from project root or ensure assets/demo.png exists.'
+    image = Image.open(str(demo_image_path)).convert('RGBA')
     mesh = pipeline(
         image=image,
         num_inference_steps=5,
@@ -117,11 +125,51 @@ def test_simplify_for_zepeto():
 ### Test 5: Second generation (memory leak check)
 ```python
 def test_second_generation_no_oom():
-    """Verify that a second generation doesn't OOM from memory fragmentation."""
-    # Run test_shape_generation twice
+    """Verify that a second generation doesn't OOM from memory fragmentation.
+
+    This test uses a SINGLE pipeline instance across two calls to catch the real
+    risk: MPS memory fragmentation on repeated use of the same pipeline object.
+    Calling test_shape_generation() twice would test init+run+cleanup twice,
+    which is NOT the same scenario.
+    """
+    from pathlib import Path
+    from PIL import Image
+    from hy3dgen.shapegen import Hunyuan3DDiTFlowMatchingPipeline
+    from hy3dgen.utils_device import get_device, get_memory_info, empty_cache
+    import gc
+
+    device = get_device()
+    pipeline = Hunyuan3DDiTFlowMatchingPipeline.from_pretrained(
+        'tencent/Hunyuan3D-2mini',
+        subfolder='hunyuan3d-dit-v2-mini-turbo',
+        use_safetensors=True,
+        device=device,
+        lazy=True,
+    )
+    pipeline.enable_flashvdm(mc_algo='mc')
+    pipeline.enable_sequential_inference()
+
+    demo_image_path = Path(__file__).parent.parent / 'assets' / 'demo.png'
+    image = Image.open(str(demo_image_path)).convert('RGBA')
+
     for i in range(2):
-        test_shape_generation()
-        print(f'Generation {i+1}/2 completed successfully')
+        mesh = pipeline(
+            image=image,
+            num_inference_steps=5,
+            octree_resolution=128,
+            num_chunks=4000,
+            output_type='trimesh',
+        )[0]
+        assert mesh is not None and len(mesh.vertices) > 100, f'Generation {i+1} produced degenerate mesh'
+        gc.collect()
+        empty_cache()
+        mem = get_memory_info()
+        print(f'Generation {i+1}/2 completed. MPS: {mem.get("mps_allocated_gb", 0):.2f}GB, RSS: {mem.get("process_rss_gb", 0):.2f}GB')
+
+    del pipeline
+    gc.collect()
+    empty_cache()
+    print('Both generations completed without OOM')
 ```
 
 - [ ] Add a `__main__` block that runs all tests sequentially with error reporting:
@@ -143,6 +191,8 @@ def test_second_generation_no_oom():
   - `python -m py_compile api_server_mac.py` succeeds
   - `python -m py_compile mcp_server.py` succeeds
   - `grep -rn "device='cuda'" hy3dgen/shapegen/pipelines.py api_server_mac.py` returns zero matches
+  - `python api_server.py --device mps --help` exits 0 (verifies `api_server.py` itself also accepts mps device after Task 00 patches — this is DoD item 3)
+  - `grep -c '@server.tool' mcp_server.py` returns 3
 
 ## Verification
 

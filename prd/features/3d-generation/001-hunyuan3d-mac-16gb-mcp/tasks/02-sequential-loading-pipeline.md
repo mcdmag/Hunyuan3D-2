@@ -9,10 +9,12 @@ Modify the pipeline to load, run, and free each component (conditioner, DiT mode
 
 ## Checklist
 
-- [ ] In `hy3dgen/shapegen/pipelines.py`, modify `Hunyuan3DDiTPipeline.__init__` to accept a `lazy` parameter:
+- [ ] In `hy3dgen/shapegen/pipelines.py`, modify `Hunyuan3DDiTPipeline.__init__` to accept a `lazy` parameter. Note: change `device='cuda'` to `device=None` with resolver — consistent with Task 00's no-hardcoded-cuda rule:
   ```python
   def __init__(self, vae, model, scheduler, conditioner, image_processor,
-               device='cuda', dtype=torch.float16, lazy=False, **kwargs):
+               device=None, dtype=torch.float16, lazy=False, **kwargs):
+      from hy3dgen.utils_device import get_device
+      device = device or get_device()
       self.vae = vae
       self.model = model
       self.scheduler = scheduler
@@ -55,9 +57,17 @@ Modify the pipeline to load, run, and free each component (conditioner, DiT mode
       from hy3dgen.utils_device import empty_cache
       import gc
       # Stage 1: Conditioning
+      # Note: cond_inputs and image are already prepared by prepare_image() before this block
+      # (prepare_image uses image_processor which is CPU-bound — no device move needed for it)
       self.conditioner.to(self.device)
-      self.image_processor.to(self.device) if hasattr(self.image_processor, 'to') else None
-      cond = self.encode_cond(...)
+      if hasattr(self.image_processor, 'to'):
+          self.image_processor.to(self.device)
+      cond = self.encode_cond(
+          image=image,
+          additional_cond_inputs=cond_inputs,
+          do_classifier_free_guidance=do_classifier_free_guidance,
+          dual_guidance=False,
+      )
       self.conditioner.to('cpu')
       if hasattr(self.image_processor, 'to'):
           self.image_processor.to('cpu')

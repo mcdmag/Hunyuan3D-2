@@ -25,8 +25,10 @@ async def generate_from_image(
     Generate a 3D mesh from a reference image.
     Returns a job_id for tracking progress.
     The image should be a clear front-facing view of the object on a white/transparent background.
+    POSTs to /send (async endpoint) — not /generate (sync blocking endpoint).
     """
     # Read image, base64 encode, POST to http://localhost:8081/send
+    # The /send endpoint starts a background thread and returns {uid: str} immediately
     # Return {job_id: str, estimated_seconds: int}
 ```
 
@@ -83,12 +85,25 @@ async def simplify_for_zepeto(
       asyncio.run(main())
   ```
 
-- [ ] For `simplify_for_zepeto`, import the postprocessors directly (no HTTP call needed):
+- [ ] For `simplify_for_zepeto`, import the postprocessors directly (no HTTP call needed). Also validate `max_faces` range before processing:
   ```python
   from hy3dgen.shapegen import FloaterRemover, DegenerateFaceRemover, FaceReducer
+  import trimesh
+
+  # In the tool body:
+  if not (100 <= max_faces <= 100_000):
+      raise ValueError(f'max_faces must be between 100 and 100000, got {max_faces}')
+
+  # Load GLB and flatten Scene to Trimesh before processing
+  # trimesh.load on a GLB returns a trimesh.Scene, not a trimesh.Trimesh
+  scene = trimesh.load(glb_path)
+  if isinstance(scene, trimesh.Scene):
+      mesh = trimesh.util.concatenate(list(scene.geometry.values()))
+  else:
+      mesh = scene
   ```
 
-- [ ] Add `requirements_mcp.txt` with: `mcp>=1.0.0`, `httpx>=0.25.0`
+- [ ] Add `requirements_mcp.txt` with: `mcp>=1.0.0`, `httpx>=0.25.0`, `trimesh>=3.0`. Note: `pymeshlab` is also required transitively (used by `FloaterRemover`, `DegenerateFaceRemover`, `FaceReducer`). Add a comment in the requirements file: `# pymeshlab must be installed separately — see main requirements.txt`
 
 ## Verification
 
