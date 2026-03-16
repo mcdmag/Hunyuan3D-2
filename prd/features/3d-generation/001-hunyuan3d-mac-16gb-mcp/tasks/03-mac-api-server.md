@@ -86,7 +86,7 @@ Create a Mac-optimized version of `api_server.py` that uses sequential loading, 
   - Add `--octree_resolution` argument with default `128`
   - Do NOT add a `--sequential` flag — sequential inference is always enabled in `api_server_mac.py` (it is the defining characteristic of this server). Wiring it as an optional flag creates dead code since `enable_sequential_inference()` is called unconditionally in `ModelWorker.__init__`.
 
-- [ ] Add mesh validation before returning GLB. Add `import numpy as np` at the top of `api_server_mac.py` if not already present (it is not in the original `api_server.py` imports). Then add:
+- [x] Add mesh validation before returning GLB. Add `import numpy as np` at the top of `api_server_mac.py` if not already present (it is not in the original `api_server.py` imports). Then add:
   ```python
   import numpy as np  # ensure this is in top-level imports
 
