@@ -11,7 +11,7 @@ Update project documentation to cover Mac 16GB setup, MCP server usage, and Zepe
 
 ## Checklist
 
-- [ ] Update the project root `README.md` to add a **Mac 16GB Setup** section after the existing installation section:
+- [x] Update the project root `README.md` to add a **Mac 16GB Setup** section after the existing installation section:
   ```markdown
   ## Mac 16GB Setup (Apple Silicon)
   
