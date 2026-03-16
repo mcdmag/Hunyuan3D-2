@@ -45,7 +45,11 @@ class Multiview_Diffusion_Net():
             # pipeline.prepare() 
 
         pipeline.set_progress_bar_config(disable=True)
-        self.pipeline = pipeline.to(self.device)
+        if self.device == 'mps':
+            pipeline.enable_model_cpu_offload(device='mps')
+            self.pipeline = pipeline
+        else:
+            self.pipeline = pipeline.to(self.device)
 
     def seed_everything(self, seed):
         random.seed(seed)

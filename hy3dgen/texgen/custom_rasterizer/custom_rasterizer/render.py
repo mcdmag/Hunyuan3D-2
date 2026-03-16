@@ -18,9 +18,12 @@ import torch
 
 def rasterize(pos, tri, resolution, clamp_depth=torch.zeros(0), use_depth_prior=0):
     assert (pos.device == tri.device)
-    findices, barycentric = custom_rasterizer_kernel.rasterize_image(pos[0], tri, clamp_depth, resolution[1],
-                                                                     resolution[0], 1e-6, use_depth_prior)
-    return findices, barycentric
+    orig_device = pos.device
+    # CPU-only rasterizer: move inputs to CPU, then results back
+    findices, barycentric = custom_rasterizer_kernel.rasterize_image(
+        pos[0].cpu(), tri.cpu(), clamp_depth.cpu(), resolution[1],
+        resolution[0], 1e-6, use_depth_prior)
+    return findices.to(orig_device), barycentric.float().to(orig_device)
 
 
 def interpolate(col, findices, barycentric, tri):

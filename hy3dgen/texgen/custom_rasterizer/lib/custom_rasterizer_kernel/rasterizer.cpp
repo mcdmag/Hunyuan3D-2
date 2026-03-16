@@ -12,7 +12,7 @@ void rasterizeTriangleCPU(int idx, float* vt0, float* vt1, float* vt2, int width
         for (int py = y_min; py < y_max + 1; ++py) {
             if (py < 0 || py >= height)
                 continue;
-            float vt[2] = {px + 0.5, py + 0.5};
+            float vt[2] = {(float)(px + 0.5), (float)(py + 0.5)};
             float baryCentricCoordinate[3];
             calculateBarycentricCoordinate(vt0, vt1, vt2, vt, baryCentricCoordinate);
             if (isBarycentricCoordInBounds(baryCentricCoordinate)) {
@@ -126,10 +126,18 @@ std::vector<torch::Tensor> rasterize_image(torch::Tensor V, torch::Tensor F, tor
     int width, int height, float occlusion_truncation, int use_depth_prior)
 {
     int device_id = V.get_device();
+#ifdef CPU_ONLY
+    // CPU-only build: always use CPU rasterization (tensors moved to CPU in Python)
+    auto V_cpu = (device_id == -1) ? V : V.cpu();
+    auto F_cpu = (device_id == -1) ? F : F.cpu();
+    auto D_cpu = (device_id == -1) ? D : D.cpu();
+    return rasterize_image_cpu(V_cpu, F_cpu, D_cpu, width, height, occlusion_truncation, use_depth_prior);
+#else
     if (device_id == -1)
         return rasterize_image_cpu(V, F, D, width, height, occlusion_truncation, use_depth_prior);
     else
         return rasterize_image_gpu(V, F, D, width, height, occlusion_truncation, use_depth_prior);
+#endif
 }
 
 PYBIND11_MODULE(TORCH_EXTENSION_NAME, m) {

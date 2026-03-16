@@ -123,7 +123,16 @@ class MeshRender():
         camera_distance=1.45, camera_type='orth',
         default_resolution=1024, texture_size=1024,
         use_antialias=True, max_mip_level=None, filter_mode='linear',
-        bake_mode='linear', raster_mode='cr', device='cuda'):
+        bake_mode='linear', raster_mode='auto', device=None):
+
+        if device is None:
+            import torch
+            if torch.backends.mps.is_available():
+                device = 'mps'
+            elif torch.cuda.is_available():
+                device = 'cuda'
+            else:
+                device = 'cpu'
 
         self.device = device
 
@@ -140,8 +149,20 @@ class MeshRender():
             (2 / 512) * max(self.default_resolution[0], self.default_resolution[1]))
         self.bake_mode = bake_mode
 
+        # Auto-select rasterizer: Metal on Apple Silicon, custom C++ elsewhere
+        if raster_mode == 'auto':
+            if torch.backends.mps.is_available():
+                raster_mode = 'metal'
+            else:
+                raster_mode = 'cr'
         self.raster_mode = raster_mode
-        if self.raster_mode == 'cr':
+        if self.raster_mode == 'metal':
+            from . import metal_rasterizer
+            self.raster = metal_rasterizer
+        elif self.raster_mode == 'mps':
+            from . import mps_rasterizer
+            self.raster = mps_rasterizer
+        elif self.raster_mode == 'cr':
             import custom_rasterizer as cr
             self.raster = cr
         else:
@@ -164,7 +185,7 @@ class MeshRender():
 
     def raster_rasterize(self, pos, tri, resolution, ranges=None, grad_db=True):
 
-        if self.raster_mode == 'cr':
+        if self.raster_mode in ('cr', 'mps', 'metal'):
             rast_out_db = None
             if pos.dim() == 2:
                 pos = pos.unsqueeze(0)
@@ -178,7 +199,7 @@ class MeshRender():
 
     def raster_interpolate(self, uv, rast_out, uv_idx, rast_db=None, diff_attrs=None):
 
-        if self.raster_mode == 'cr':
+        if self.raster_mode in ('cr', 'mps', 'metal'):
             textd = None
             barycentric = rast_out[0, ..., :-1]
             findices = rast_out[0, ..., -1]
@@ -202,7 +223,7 @@ class MeshRender():
 
     def raster_antialias(self, color, rast, pos, tri, topology_hash=None, pos_gradient_boost=1.0):
 
-        if self.raster_mode == 'cr':
+        if self.raster_mode in ('cr', 'mps', 'metal'):
             # Antialias has not been supported yet
             color = color
         else:
@@ -237,11 +258,11 @@ class MeshRender():
         scale_factor=1.15, auto_center=True
     ):
 
-        self.vtx_pos = torch.from_numpy(vtx_pos).to(self.device).float()
-        self.pos_idx = torch.from_numpy(pos_idx).to(self.device).to(torch.int)
+        self.vtx_pos = torch.from_numpy(vtx_pos).float().to(self.device)
+        self.pos_idx = torch.from_numpy(pos_idx).to(torch.int).to(self.device)
         if (vtx_uv is not None) and (uv_idx is not None):
-            self.vtx_uv = torch.from_numpy(vtx_uv).to(self.device).float()
-            self.uv_idx = torch.from_numpy(uv_idx).to(self.device).to(torch.int)
+            self.vtx_uv = torch.from_numpy(vtx_uv).float().to(self.device)
+            self.uv_idx = torch.from_numpy(uv_idx).to(torch.int).to(self.device)
         else:
             self.vtx_uv = None
             self.uv_idx = None
@@ -269,7 +290,7 @@ class MeshRender():
 
         tex = tex.resize(self.texture_size).convert('RGB')
         tex = np.array(tex) / 255.0
-        self.tex = torch.from_numpy(tex).to(self.device)
+        self.tex = torch.from_numpy(tex).float().to(self.device)
         self.tex = self.tex.float()
 
     def set_default_render_resolution(self, default_resolution):
@@ -308,7 +329,7 @@ class MeshRender():
 
     def color_rgb_to_srgb(self, image):
         if isinstance(image, Image.Image):
-            image_rgb = torch.tesnor(
+            image_rgb = torch.tensor(
                 np.array(image) /
                 255.0).float().to(
                 self.device)

@@ -59,7 +59,7 @@ class synchronize_timer:
 
     def __enter__(self):
         """Context manager entry: start timing."""
-        if os.environ.get('HY3DGEN_DEBUG', '0') == '1':
+        if os.environ.get('HY3DGEN_DEBUG', '0') == '1' and torch.cuda.is_available():
             self.start = torch.cuda.Event(enable_timing=True)
             self.end = torch.cuda.Event(enable_timing=True)
             self.start.record()
@@ -67,7 +67,7 @@ class synchronize_timer:
 
     def __exit__(self, exc_type, exc_value, exc_tb):
         """Context manager exit: stop timing and log results."""
-        if os.environ.get('HY3DGEN_DEBUG', '0') == '1':
+        if os.environ.get('HY3DGEN_DEBUG', '0') == '1' and torch.cuda.is_available():
             self.end.record()
             torch.cuda.synchronize()
             self.time = self.start.elapsed_time(self.end)

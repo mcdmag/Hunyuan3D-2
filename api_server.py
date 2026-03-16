@@ -144,31 +144,99 @@ def load_image_from_base64(image):
 
 
 class ModelWorker:
+    """Memory-safe model worker for Apple Silicon (24GB unified memory).
+
+    Loads only ONE large model at a time, fully deletes it before loading the
+    next. Peak RAM stays under ~10GB instead of ~16GB+ with all models resident.
+    """
+
     def __init__(self,
                  model_path='tencent/Hunyuan3D-2mini',
                  tex_model_path='tencent/Hunyuan3D-2',
                  subfolder='hunyuan3d-dit-v2-mini-turbo',
-                 device='cuda',
+                 device=None,
                  enable_tex=False):
+        if device is None:
+            if torch.backends.mps.is_available():
+                device = 'mps'
+            elif torch.cuda.is_available():
+                device = 'cuda'
+            else:
+                device = 'cpu'
         self.model_path = model_path
+        self.tex_model_path = tex_model_path
+        self.subfolder = subfolder
         self.worker_id = worker_id
         self.device = device
+        self.enable_tex = enable_tex
         logger.info(f"Loading the model {model_path} on worker {worker_id} ...")
 
+        # Lightweight — always resident (~0.5GB total)
         self.rembg = BackgroundRemover()
+
+        # Heavy models — loaded on demand, only one at a time
+        self.pipeline = None
+        self.pipeline_t2i = None
+        self.pipeline_tex = None
+
+        # Pre-warm shape pipeline so first request isn't slow
+        self._load_shape_pipeline()
+        logger.info("Ready (lazy-load mode: one model at a time)")
+
+    def _purge_gpu(self):
+        """Force-free all GPU/unified memory."""
+        import gc
+        gc.collect()
+        if torch.backends.mps.is_available():
+            torch.mps.empty_cache()
+        elif torch.cuda.is_available():
+            torch.cuda.empty_cache()
+
+    def _unload_all_heavy(self):
+        """Delete all heavy model references and reclaim memory."""
+        if self.pipeline is not None:
+            logger.info("Unloading shape pipeline...")
+            del self.pipeline
+            self.pipeline = None
+        if self.pipeline_t2i is not None:
+            logger.info("Unloading text-to-image pipeline...")
+            del self.pipeline_t2i
+            self.pipeline_t2i = None
+        if self.pipeline_tex is not None:
+            logger.info("Unloading texture pipeline...")
+            del self.pipeline_tex
+            self.pipeline_tex = None
+        self._purge_gpu()
+
+    def _load_shape_pipeline(self):
+        """Load shape generation pipeline (unloads others first)."""
+        if self.pipeline is not None:
+            return
+        self._unload_all_heavy()
+        logger.info("Loading shape pipeline...")
         self.pipeline = Hunyuan3DDiTFlowMatchingPipeline.from_pretrained(
-            model_path,
-            subfolder=subfolder,
+            self.model_path,
+            subfolder=self.subfolder,
             use_safetensors=True,
-            device=device,
+            device=self.device,
         )
         self.pipeline.enable_flashvdm(mc_algo='mc')
-        # self.pipeline_t2i = HunyuanDiTPipeline(
-        #     'Tencent-Hunyuan/HunyuanDiT-v1.1-Diffusers-Distilled',
-        #     device=device
-        # )
-        if enable_tex:
-            self.pipeline_tex = Hunyuan3DPaintPipeline.from_pretrained(tex_model_path)
+
+    def _load_t2i_pipeline(self):
+        """Load text-to-image pipeline (unloads others first)."""
+        if self.pipeline_t2i is not None:
+            return
+        self._unload_all_heavy()
+        logger.info("Loading text-to-image pipeline...")
+        self.pipeline_t2i = HunyuanDiTPipeline(device=self.device)
+
+    def _load_tex_pipeline(self):
+        """Load texture painting pipeline (unloads others first)."""
+        if self.pipeline_tex is not None:
+            return
+        self._unload_all_heavy()
+        logger.info("Loading texture pipeline...")
+        self.pipeline_tex = Hunyuan3DPaintPipeline.from_pretrained(self.tex_model_path)
 
     def get_queue_length(self):
         if model_semaphore is None:
@@ -185,39 +253,57 @@ class ModelWorker:
 
     @torch.inference_mode()
     def generate(self, uid, params):
+        import time
+
+        # ─── Step 1: Get input image (from upload or text-to-image) ───────
         if 'image' in params:
             image = params["image"]
             image = load_image_from_base64(image)
         else:
             if 'text' in params:
                 text = params["text"]
+                self._load_t2i_pipeline()
                 image = self.pipeline_t2i(text)
+                # T2I done — free it before shape gen
+                del self.pipeline_t2i
+                self.pipeline_t2i = None
+                self._purge_gpu()
             else:
                 raise ValueError("No input image or text provided")
 
         image = self.rembg(image)
         params['image'] = image
 
+        # ─── Step 2: Shape generation ─────────────────────────────────────
         if 'mesh' in params:
             mesh = trimesh.load(BytesIO(base64.b64decode(params["mesh"])), file_type='glb')
         else:
+            self._load_shape_pipeline()
             seed = params.get("seed", 1234)
             params['generator'] = torch.Generator(self.device).manual_seed(seed)
             params['octree_resolution'] = params.get("octree_resolution", 128)
             params['num_inference_steps'] = params.get("num_inference_steps", 5)
             params['guidance_scale'] = params.get('guidance_scale', 5.0)
             params['mc_algo'] = 'mc'
-            import time
             start_time = time.time()
             mesh = self.pipeline(**params)[0]
             logger.info("--- %s seconds ---" % (time.time() - start_time))
 
-        if params.get('texture', False):
+        # ─── Step 3: Texture painting (fully unload shape first) ──────────
+        if params.get('texture', False) and self.enable_tex:
             mesh = FloaterRemover()(mesh)
             mesh = DegenerateFaceRemover()(mesh)
             mesh = FaceReducer()(mesh, max_facenum=params.get('face_count', 40000))
+
+            self._load_tex_pipeline()
             mesh = self.pipeline_tex(mesh, image)
 
+            # Texture done — free it, re-load shape for next request
+            del self.pipeline_tex
+            self.pipeline_tex = None
+            self._purge_gpu()
+
+        # ─── Step 4: Export ───────────────────────────────────────────────
         type = params.get('type', 'glb')
         with tempfile.NamedTemporaryFile(suffix=f'.{type}', delete=False) as temp_file:
             mesh.export(temp_file.name)
@@ -225,7 +311,11 @@ class ModelWorker:
             save_path = os.path.join(SAVE_DIR, f'{str(uid)}.{type}')
             mesh.export(save_path)
 
-        torch.cuda.empty_cache()
+        self._purge_gpu()
+
+        # Pre-load shape pipeline for next request (in background it's fast from cache)
+        self._load_shape_pipeline()
+
         return save_path, uid
 
 
@@ -257,8 +347,10 @@ async def generate(request: Request):
             "error_code": 1,
         }
         return JSONResponse(ret, status_code=404)
-    except torch.cuda.CudaError as e:
-        print("Caught torch.cuda.CudaError:", e)
+    except (torch.cuda.CudaError if torch.cuda.is_available() else Exception) as e:
+        if not torch.cuda.is_available() and not isinstance(e, RuntimeError):
+            raise
+        print("Caught device error:", e)
         ret = {
             "text": server_error_msg,
             "error_code": 1,
@@ -301,9 +393,10 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--host", type=str, default="0.0.0.0")
     parser.add_argument("--port", type=int, default=8081)
-    parser.add_argument("--model_path", type=str, default='tencent/Hunyuan3D-2mini')
+    parser.add_argument("--model_path", type=str, default='tencent/Hunyuan3D-2')
+    parser.add_argument("--subfolder", type=str, default='hunyuan3d-dit-v2-0-turbo')
     parser.add_argument("--tex_model_path", type=str, default='tencent/Hunyuan3D-2')
-    parser.add_argument("--device", type=str, default="cuda")
+    parser.add_argument("--device", type=str, default=None)
     parser.add_argument("--limit-model-concurrency", type=int, default=5)
     parser.add_argument('--enable_tex', action='store_true')
     args = parser.parse_args()
@@ -311,6 +404,6 @@ if __name__ == "__main__":
 
     model_semaphore = asyncio.Semaphore(args.limit_model_concurrency)
 
-    worker = ModelWorker(model_path=args.model_path, device=args.device, enable_tex=args.enable_tex,
-                         tex_model_path=args.tex_model_path)
+    worker = ModelWorker(model_path=args.model_path, subfolder=args.subfolder, device=args.device,
+                         enable_tex=args.enable_tex, tex_model_path=args.tex_model_path)
     uvicorn.run(app, host=args.host, port=args.port, log_level="info")

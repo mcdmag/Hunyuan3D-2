@@ -33,7 +33,13 @@ logger = logging.getLogger(__name__)
 class Hunyuan3DTexGenConfig:
 
     def __init__(self, light_remover_ckpt_path, multiview_ckpt_path, subfolder_name):
-        self.device = 'cuda'
+        import torch
+        if torch.backends.mps.is_available():
+            self.device = 'mps'
+        elif torch.cuda.is_available():
+            self.device = 'cuda'
+        else:
+            self.device = 'cpu'
         self.light_remover_ckpt_path = light_remover_ckpt_path
         self.multiview_ckpt_path = multiview_ckpt_path
 
@@ -96,14 +102,24 @@ class Hunyuan3DPaintPipeline:
         self.load_models()
 
     def load_models(self):
-        # empty cude cache
-        torch.cuda.empty_cache()
+        # empty cache
+        if torch.cuda.is_available():
+            torch.cuda.empty_cache()
+        elif torch.backends.mps.is_available():
+            torch.mps.empty_cache()
         # Load model
         self.models['delight_model'] = Light_Shadow_Remover(self.config)
         self.models['multiview_model'] = Multiview_Diffusion_Net(self.config)
         # self.models['super_model'] = Image_Super_Net(self.config)
 
-    def enable_model_cpu_offload(self, gpu_id: Optional[int] = None, device: Union[torch.device, str] = "cuda"):
+    def enable_model_cpu_offload(self, gpu_id: Optional[int] = None, device: Union[torch.device, str] = None):
+        if device is None:
+            if torch.backends.mps.is_available():
+                device = "mps"
+            elif torch.cuda.is_available():
+                device = "cuda"
+            else:
+                device = "cpu"
         self.models['delight_model'].pipeline.enable_model_cpu_offload(gpu_id=gpu_id, device=device)
         self.models['multiview_model'].pipeline.enable_model_cpu_offload(gpu_id=gpu_id, device=device)
 
@@ -188,6 +204,7 @@ class Hunyuan3DPaintPipeline:
 
     @torch.no_grad()
     def __call__(self, mesh, image):
+        import time as _time
 
         if not isinstance(image, List):
             image = [image]
@@ -199,13 +216,21 @@ class Hunyuan3DPaintPipeline:
             else:
                 image_prompt = image[i]
             images_prompt.append(image_prompt)
-            
+
         images_prompt = [self.recenter_image(image_prompt) for image_prompt in images_prompt]
 
+        print("[TEX] Stage 1/6: Delight (light/shadow removal)...", flush=True)
+        t0 = _time.time()
         images_prompt = [self.models['delight_model'](image_prompt) for image_prompt in images_prompt]
+        print(f"[TEX] Stage 1/6: Delight done in {_time.time()-t0:.1f}s", flush=True)
 
+        print("[TEX] Stage 2/6: UV wrapping...", flush=True)
+        t0 = _time.time()
         mesh = mesh_uv_wrap(mesh)
+        print(f"[TEX] Stage 2/6: UV wrap done in {_time.time()-t0:.1f}s", flush=True)
 
+        print("[TEX] Stage 3/6: Loading mesh & rendering normals/positions...", flush=True)
+        t0 = _time.time()
         self.render.load_mesh(mesh)
 
         selected_camera_elevs, selected_camera_azims, selected_view_weights = \
@@ -215,26 +240,35 @@ class Hunyuan3DPaintPipeline:
             selected_camera_elevs, selected_camera_azims, use_abs_coor=True)
         position_maps = self.render_position_multiview(
             selected_camera_elevs, selected_camera_azims)
+        print(f"[TEX] Stage 3/6: Render done in {_time.time()-t0:.1f}s", flush=True)
 
+        print("[TEX] Stage 4/6: Multiview diffusion...", flush=True)
+        t0 = _time.time()
         camera_info = [(((azim // 30) + 9) % 12) // {-20: 1, 0: 1, 20: 1, -90: 3, 90: 3}[
             elev] + {-20: 0, 0: 12, 20: 24, -90: 36, 90: 40}[elev] for azim, elev in
                        zip(selected_camera_azims, selected_camera_elevs)]
         multiviews = self.models['multiview_model'](images_prompt, normal_maps + position_maps, camera_info)
+        print(f"[TEX] Stage 4/6: Multiview done in {_time.time()-t0:.1f}s", flush=True)
 
         for i in range(len(multiviews)):
-            # multiviews[i] = self.models['super_model'](multiviews[i])
             multiviews[i] = multiviews[i].resize(
                 (self.config.render_size, self.config.render_size))
 
+        print("[TEX] Stage 5/6: Baking texture from multiview...", flush=True)
+        t0 = _time.time()
         texture, mask = self.bake_from_multiview(multiviews,
                                                  selected_camera_elevs, selected_camera_azims, selected_view_weights,
                                                  method=self.config.merge_method)
+        print(f"[TEX] Stage 5/6: Bake done in {_time.time()-t0:.1f}s", flush=True)
 
+        print("[TEX] Stage 6/6: Inpainting & export...", flush=True)
+        t0 = _time.time()
         mask_np = (mask.squeeze(-1).cpu().numpy() * 255).astype(np.uint8)
 
         texture = self.texture_inpaint(texture, mask_np)
 
         self.render.set_texture(texture)
         textured_mesh = self.render.save_mesh()
+        print(f"[TEX] Stage 6/6: Export done in {_time.time()-t0:.1f}s", flush=True)
 
         return textured_mesh

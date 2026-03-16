@@ -33,7 +33,12 @@ class Light_Shadow_Remover():
         pipeline.scheduler = EulerAncestralDiscreteScheduler.from_config(pipeline.scheduler.config)
         pipeline.set_progress_bar_config(disable=True)
 
-        self.pipeline = pipeline.to(self.device, torch.float16)
+        if self.device == 'mps':
+            pipeline.to(dtype=torch.float16)
+            pipeline.enable_model_cpu_offload(device='mps')
+            self.pipeline = pipeline
+        else:
+            self.pipeline = pipeline.to(self.device, torch.float16)
     
     def recorrect_rgb(self, src_image, target_image, alpha_channel, scale=0.95):
         
@@ -80,11 +85,11 @@ class Light_Shadow_Remover():
             image_array[:, :, 3] = alpha_channel
             image = Image.fromarray(image_array)
 
-            image_tensor = torch.tensor(np.array(image) / 255.0).to(self.device)
+            image_tensor = torch.tensor(np.array(image) / 255.0).float().to(self.device)
             alpha = image_tensor[:, :, 3:]
             rgb_target = image_tensor[:, :, :3]
         else:
-            image_tensor = torch.tensor(np.array(image) / 255.0).to(self.device)
+            image_tensor = torch.tensor(np.array(image) / 255.0).float().to(self.device)
             alpha = torch.ones_like(image_tensor)[:, :, :1]
             rgb_target = image_tensor[:, :, :3]
 
@@ -101,7 +106,7 @@ class Light_Shadow_Remover():
             guidance_scale=self.cfg_text,
         ).images[0]
 
-        image_tensor = torch.tensor(np.array(image)/255.0).to(self.device)
+        image_tensor = torch.tensor(np.array(image)/255.0).float().to(self.device)
         rgb_src = image_tensor[:,:,:3]
         image = self.recorrect_rgb(rgb_src, rgb_target, alpha)
         image = image[:,:,:3]*image[:,:,3:] + torch.ones_like(image[:,:,:3])*(1.0-image[:,:,3:])
