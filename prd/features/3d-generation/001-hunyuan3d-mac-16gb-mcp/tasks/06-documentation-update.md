@@ -44,7 +44,7 @@ Update project documentation to cover Mac 16GB setup, MCP server usage, and Zepe
   - Output: White mesh GLB (no texture)
   ```
 
-- [ ] Add an **MCP Server** section documenting the 3 available tools:
+- [x] Add an **MCP Server** section documenting the 3 available tools:
   - `generate_from_image` — image path + params → job_id
   - `get_mesh_status` — job_id → status + progress + glb_path
   - `simplify_for_zepeto` — glb_path + max_faces → simplified glb_path
