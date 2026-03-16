@@ -9,7 +9,7 @@ Create a Mac-optimized version of `api_server.py` that uses sequential loading, 
 
 ## Checklist
 
-- [ ] Create `api_server_mac.py` by copying `api_server.py` and making these changes:
+- [x] Create `api_server_mac.py` by copying `api_server.py` and making these changes:
 
 - [ ] Modify `ModelWorker.__init__` to use sequential loading:
   ```python
