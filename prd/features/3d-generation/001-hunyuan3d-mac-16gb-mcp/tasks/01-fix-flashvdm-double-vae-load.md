@@ -26,7 +26,7 @@ Patch `enable_flashvdm` in `Hunyuan3DDiTPipeline` to explicitly free the old VAE
   self.vae.to(self.device)
   ```
 
-- [ ] Apply the same pattern to the `else` branch (when `enabled=False`, line ~289-297) — free turbo VAE before loading standard VAE. The `else` branch (lines ~287-298 in the unpatched file) currently calls `ShapeVAE.from_pretrained(model_path, subfolder=subfolder)` with NO `device`, `use_safetensors`, or `dtype` arguments — it will default to `device='cuda'`, breaking on MPS. Patch it to:
+- [x] Apply the same pattern to the `else` branch (when `enabled=False`, line ~289-297) — free turbo VAE before loading standard VAE. The `else` branch (lines ~287-298 in the unpatched file) currently calls `ShapeVAE.from_pretrained(model_path, subfolder=subfolder)` with NO `device`, `use_safetensors`, or `dtype` arguments — it will default to `device='cuda'`, breaking on MPS. Patch it to:
   ```python
   # Free turbo VAE before loading standard VAE
   from hy3dgen.utils_device import free_model
