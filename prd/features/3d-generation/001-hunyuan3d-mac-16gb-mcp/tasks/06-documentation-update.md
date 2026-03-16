@@ -66,7 +66,7 @@ Update project documentation to cover Mac 16GB setup, MCP server usage, and Zepe
   3. Import to Blender for retopology (manual)
   4. Export FBX/GLB for Zepeto Studio (manual)
 
-- [ ] Add a **Troubleshooting** section covering:
+- [x] Add a **Troubleshooting** section covering:
   - OOM on second generation → restart server, or set `PYTORCH_MPS_HIGH_WATERMARK_RATIO=0.0`
   - Degenerate mesh output → try float32 with `--dtype float32`, reduce octree_resolution
   - Server not responding → check if port 8081 is in use
