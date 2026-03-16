@@ -217,7 +217,7 @@ def test_mcp_simplify_tool():
     print(f'SUCCESS: MCP simplify tool test passed — {len(mesh.faces)} faces, Scene-flatten verified')
 ```
 
-- [ ] Add a `__main__` block that runs all tests sequentially with error reporting:
+- [x] Add a `__main__` block that runs all tests sequentially with error reporting:
   ```python
   if __name__ == '__main__':
       tests = [test_device_resolver, test_pipeline_lazy_load, test_shape_generation,
