@@ -40,7 +40,7 @@ Patch `enable_flashvdm` in `Hunyuan3DDiTPipeline` to explicitly free the old VAE
   self.vae.to(self.device)
   ```
 
-- [ ] Ensure `self.vae` is always set (never left as None) after the method completes — add a safety check
+- [x] Ensure `self.vae` is always set (never left as None) after the method completes — add a safety check
 
 ## Verification
 
