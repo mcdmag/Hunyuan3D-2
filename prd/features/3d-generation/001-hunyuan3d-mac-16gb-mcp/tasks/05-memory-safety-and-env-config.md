@@ -61,7 +61,7 @@ Add memory monitoring, safety guards, and environment configuration to prevent O
       logger.warning(f'MPS memory not fully released: {mem_info["mps_allocated_gb"]}GB still allocated')
   ```
 
-- [ ] Create `.env.example` with documented environment variables:
+- [x] Create `.env.example` with documented environment variables:
   ```
   # MPS Memory Management
   PYTORCH_MPS_HIGH_WATERMARK_RATIO=0.0
