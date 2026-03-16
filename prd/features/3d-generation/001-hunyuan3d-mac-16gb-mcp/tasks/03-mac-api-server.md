@@ -45,7 +45,7 @@ Create a Mac-optimized version of `api_server.py` that uses sequential loading, 
 
 - [x] Replace `except torch.cuda.CudaError` with `except RuntimeError`
 
-- [ ] Add memory logging after generation:
+- [x] Add memory logging after generation:
   ```python
   if torch.backends.mps.is_available():
       allocated = torch.mps.current_allocated_memory() / 1024**3
