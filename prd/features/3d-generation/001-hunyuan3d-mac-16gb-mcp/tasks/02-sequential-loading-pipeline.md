@@ -33,7 +33,7 @@ Modify the pipeline to load, run, and free each component (conditioner, DiT mode
           self.conditioner.to('cpu', dtype)
   ```
 
-- [ ] Add `enable_sequential_inference` method to the pipeline class:
+- [x] Add `enable_sequential_inference` method to the pipeline class:
   ```python
   def enable_sequential_inference(self):
       """Enable memory-efficient sequential inference for constrained devices."""
