@@ -74,5 +74,5 @@ Update project documentation to cover Mac 16GB setup, MCP server usage, and Zepe
 ## Verification
 
 - [x] Run `python -m py_compile api_server_mac.py` — exit code 0 (sanity check that referenced file exists)
-- [ ] Verify README.md contains 'Mac 16GB Setup' section: `grep 'Mac 16GB Setup' README.md`
+- [x] Verify README.md contains 'Mac 16GB Setup' section: `grep 'Mac 16GB Setup' README.md`
 - [ ] Verify README.md contains 'MCP Server' section: `grep 'MCP Server' README.md`
