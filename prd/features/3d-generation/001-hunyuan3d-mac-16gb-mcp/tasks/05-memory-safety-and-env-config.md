@@ -52,7 +52,7 @@ Add memory monitoring, safety guards, and environment configuration to prevent O
       logger.warning('Low memory — proceeding anyway. Close other apps if generation fails with OOM.')
   ```
 
-- [ ] Add post-generation memory cleanup assertion in `api_server_mac.py`:
+- [x] Add post-generation memory cleanup assertion in `api_server_mac.py`:
   ```python
   # After generation completes
   mem_info = get_memory_info()
