@@ -9,7 +9,7 @@ Modify the pipeline to load, run, and free each component (conditioner, DiT mode
 
 ## Checklist
 
-- [ ] In `hy3dgen/shapegen/pipelines.py`, modify `Hunyuan3DDiTPipeline.__init__` to accept a `lazy` parameter. Note: change `device='cuda'` to `device=None` with resolver — consistent with Task 00's no-hardcoded-cuda rule:
+- [x] In `hy3dgen/shapegen/pipelines.py`, modify `Hunyuan3DDiTPipeline.__init__` to accept a `lazy` parameter. Note: change `device='cuda'` to `device=None` with resolver — consistent with Task 00's no-hardcoded-cuda rule:
   ```python
   def __init__(self, vae, model, scheduler, conditioner, image_processor,
                device=None, dtype=torch.float16, lazy=False, **kwargs):
