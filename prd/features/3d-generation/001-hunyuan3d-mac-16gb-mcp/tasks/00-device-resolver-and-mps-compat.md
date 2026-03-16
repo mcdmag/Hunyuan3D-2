@@ -64,7 +64,7 @@ Create a device resolver utility and patch all hardcoded `device='cuda'` referen
 
 - [x] In `gradio_app.py`: verify existing MPS detection is consistent with new resolver. Run: `grep -n "mps\|PYTORCH_MPS" gradio_app.py`. If it uses `torch.backends.mps.is_available()` directly (without routing through `get_device()`), that is acceptable — no change needed. If it manually sets `PYTORCH_MPS_HIGH_WATERMARK_RATIO`, remove that line since `configure_mps_env()` handles it. This is a read-mostly step.
 
-- [ ] Add a `configure_mps_env()` function to `hy3dgen/utils_device.py` (do NOT set env vars at module import time — that is a side effect that surprises callers and pollutes test environments):
+- [x] Add a `configure_mps_env()` function to `hy3dgen/utils_device.py` (do NOT set env vars at module import time — that is a side effect that surprises callers and pollutes test environments):
   ```python
   def configure_mps_env():
       """Call this explicitly at server startup, not at import time."""
