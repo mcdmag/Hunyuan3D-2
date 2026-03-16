@@ -104,6 +104,6 @@ Modify the pipeline to load, run, and free each component (conditioner, DiT mode
 
 ## Verification
 
-- [ ] Run `python -m py_compile hy3dgen/shapegen/pipelines.py` — exit code 0
+- [x] Run `python -m py_compile hy3dgen/shapegen/pipelines.py` — exit code 0
 - [ ] Run `python -c "from hy3dgen.shapegen import Hunyuan3DDiTFlowMatchingPipeline; print('OK')"` — prints OK
 - [ ] Verify the sequential mode is accessible: `python -c "from hy3dgen.shapegen.pipelines import Hunyuan3DDiTFlowMatchingPipeline; p = type('P', (), {'_sequential': True}); print('sequential attr works')"` — prints message

@@ -1,6 +1,6 @@
 # Run `python -m py_compile hy3dgen/shapegen/pipelines.py` — exit code 0
 
-Verification.
+Compile check.
 
 ```mermaid
 flowchart LR
