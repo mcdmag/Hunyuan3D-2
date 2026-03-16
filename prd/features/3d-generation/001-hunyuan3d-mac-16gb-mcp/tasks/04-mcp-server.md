@@ -9,7 +9,7 @@ Create an MCP server that exposes 3 tools for Claude Code to orchestrate the Hun
 
 ## Checklist
 
-- [ ] Create `mcp_server.py` in the project root with the following MCP tools using the `mcp` Python SDK:
+- [x] Create `mcp_server.py` in the project root with the following MCP tools using the `mcp` Python SDK:
 
 ### Tool 1: `generate_from_image`
 ```python
