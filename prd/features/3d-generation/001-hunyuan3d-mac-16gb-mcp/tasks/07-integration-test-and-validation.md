@@ -9,7 +9,7 @@ Create an integration test script that validates the complete pipeline: image â†
 
 ## Checklist
 
-- [ ] Create `tests/test_mac_pipeline.py` with the following tests:
+- [x] Create `tests/test_mac_pipeline.py` with the following tests:
 
 ### Test 1: Device resolver
 ```python
