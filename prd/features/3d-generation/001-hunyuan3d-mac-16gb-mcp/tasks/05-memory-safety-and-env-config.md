@@ -45,7 +45,7 @@ Add memory monitoring, safety guards, and environment configuration to prevent O
       return True
   ```
 
-- [ ] Add a pre-flight memory check in `api_server_mac.py` `generate()` method before running inference. Note: `check_memory_budget` is advisory only — it warns but does not block generation. This is intentional; the user may have reclaimed memory that psutil doesn't reflect immediately:
+- [x] Add a pre-flight memory check in `api_server_mac.py` `generate()` method before running inference. Note: `check_memory_budget` is advisory only — it warns but does not block generation. This is intentional; the user may have reclaimed memory that psutil doesn't reflect immediately:
   ```python
   from hy3dgen.utils_device import check_memory_budget, get_memory_info
   if not check_memory_budget(required_gb=5.0):
