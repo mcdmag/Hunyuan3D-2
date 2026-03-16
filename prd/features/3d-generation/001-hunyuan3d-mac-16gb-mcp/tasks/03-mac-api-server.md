@@ -41,7 +41,7 @@ Create a Mac-optimized version of `api_server.py` that uses sequential loading, 
 
 - [x] Replace `torch.Generator(self.device)` with `get_generator(seed, self.device)` from utils_device
 
-- [ ] Replace `torch.cuda.empty_cache()` with `empty_cache()` from utils_device
+- [x] Replace `torch.cuda.empty_cache()` with `empty_cache()` from utils_device
 
 - [ ] Replace `except torch.cuda.CudaError` with `except RuntimeError`
 
