@@ -277,11 +277,16 @@ class Hunyuan3DDiTPipeline:
             model_name = model_path.split('/')[-1]
             if replace_vae and model_name in turbo_vae_mapping:
                 model_path, subfolder = turbo_vae_mapping[model_name]
+                # Free old VAE before loading turbo replacement
+                from ..utils_device import free_model
+                free_model(self.vae)
+                self.vae = None
                 self.vae = ShapeVAE.from_pretrained(
                     model_path, subfolder=subfolder,
                     use_safetensors=self.kwargs['from_pretrained_kwargs']['use_safetensors'],
-                    device=self.device,
+                    device='cpu',
                 )
+                self.vae.to(self.device)
             self.vae.enable_flashvdm_decoder(
                 enabled=enabled,
                 adaptive_kv_selection=adaptive_kv_selection,
@@ -298,7 +303,16 @@ class Hunyuan3DDiTPipeline:
             model_name = model_path.split('/')[-1]
             if model_name in vae_mapping:
                 model_path, subfolder = vae_mapping[model_name]
-                self.vae = ShapeVAE.from_pretrained(model_path, subfolder=subfolder)
+                # Free turbo VAE before loading standard VAE
+                from ..utils_device import free_model
+                free_model(self.vae)
+                self.vae = None
+                self.vae = ShapeVAE.from_pretrained(
+                    model_path, subfolder=subfolder,
+                    use_safetensors=self.kwargs['from_pretrained_kwargs']['use_safetensors'],
+                    device='cpu',
+                )
+                self.vae.to(self.device)
             self.vae.enable_flashvdm_decoder(enabled=False)
 
     def to(self, device=None, dtype=None):
