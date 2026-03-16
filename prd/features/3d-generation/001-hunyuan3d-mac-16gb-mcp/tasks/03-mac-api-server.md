@@ -80,7 +80,7 @@ Create a Mac-optimized version of `api_server.py` that uses sequential loading, 
   ```
   Note: this changes the API contract from the original `api_server.py`. The Blender addon connects to `/send` + `/status` — verify `blender_addon.py` to confirm it does not depend on `model_base64` in the status response before making this change.
 
-- [ ] Update argparse defaults:
+- [x] Update argparse defaults:
   - `--device` default: `None` (auto-detect via `get_device()`)
   - `--model_path` default: `'tencent/Hunyuan3D-2mini'`
   - Add `--octree_resolution` argument with default `128`
