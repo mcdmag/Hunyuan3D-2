@@ -52,7 +52,7 @@ Create a Mac-optimized version of `api_server.py` that uses sequential loading, 
       logger.info(f'MPS memory after generation: {allocated:.2f} GB')
   ```
 
-- [ ] Add progress tracking to the generate method using the pipeline callback:
+- [x] Add progress tracking to the generate method using the pipeline callback:
   ```python
   job_progress = {}
   
