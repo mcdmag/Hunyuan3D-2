@@ -80,4 +80,4 @@ Add memory monitoring, safety guards, and environment configuration to prevent O
 
 - [x] Run `python -m py_compile hy3dgen/utils_device.py` — exit code 0
 - [x] Run `python -c "from hy3dgen.utils_device import get_memory_info; print(get_memory_info())"` — prints memory dict
-- [ ] Run `python -c "from hy3dgen.utils_device import check_memory_budget; print(check_memory_budget(1.0))"` — prints True
+- [x] Run `python -c "from hy3dgen.utils_device import check_memory_budget; print(check_memory_budget(1.0))"` — prints True
