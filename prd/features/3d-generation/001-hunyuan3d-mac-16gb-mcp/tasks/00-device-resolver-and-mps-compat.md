@@ -53,7 +53,7 @@ Create a device resolver utility and patch all hardcoded `device='cuda'` referen
   - Change `enable_model_cpu_offload` default `device="cuda"` to `device=None` and resolve with `get_device()` if None
   - Replace `torch.cuda.empty_cache()` with `empty_cache()` from utils_device (if any exist)
 
-- [ ] In `hy3dgen/text2image.py`:
+- [x] In `hy3dgen/text2image.py`:
   - Change `HunyuanDiTPipeline.__init__` default `device='cuda'` to `device=None` and resolve with `get_device()` if None
 
 - [ ] In `api_server.py`:
