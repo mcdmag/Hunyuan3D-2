@@ -43,7 +43,7 @@ Create a Mac-optimized version of `api_server.py` that uses sequential loading, 
 
 - [x] Replace `torch.cuda.empty_cache()` with `empty_cache()` from utils_device
 
-- [ ] Replace `except torch.cuda.CudaError` with `except RuntimeError`
+- [x] Replace `except torch.cuda.CudaError` with `except RuntimeError`
 
 - [ ] Add memory logging after generation:
   ```python
