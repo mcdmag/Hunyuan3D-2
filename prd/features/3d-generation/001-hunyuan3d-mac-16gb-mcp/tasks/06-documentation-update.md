@@ -49,6 +49,17 @@ Update project documentation to cover Mac 16GB setup, MCP server usage, and Zepe
   - `get_mesh_status` — job_id → status + progress + glb_path
   - `simplify_for_zepeto` — glb_path + max_faces → simplified glb_path
 
+  Include a **Usage Pattern** subsection showing the required call sequence. The polling step is non-obvious and must be documented explicitly:
+  ```
+  ### Usage Pattern
+  Generation is asynchronous — you must poll for completion:
+  1. job = generate_from_image('/path/to/image.png')  # returns immediately with job_id
+  2. Loop: status = get_mesh_status(job.job_id)       # repeat every 5-15 seconds
+  3. When status.status == 'completed': glb_path is available
+  4. simplified = simplify_for_zepeto(status.glb_path)  # optional, for Zepeto poly budget
+  5. Import simplified.simplified_glb_path into Blender
+  ```
+
 - [ ] Add a **Zepeto Workflow** section explaining:
   1. Generate mesh from reference image (automated)
   2. Simplify for Zepeto poly budget (automated, 8000 faces default)

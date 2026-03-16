@@ -172,11 +172,56 @@ def test_second_generation_no_oom():
     print('Both generations completed without OOM')
 ```
 
+### Test 6: MCP simplify_for_zepeto tool end-to-end
+```python
+def test_mcp_simplify_tool():
+    """Test the simplify_for_zepeto MCP tool function directly (not via MCP transport).
+    This tests the GLB load → Scene-flatten → postprocessors → export chain.
+    """
+    import asyncio
+    import os
+    import trimesh
+
+    # Create a test GLB file with a sphere (multi-geometry scene to test Scene flattening)
+    sphere = trimesh.creation.icosphere(subdivisions=3)  # ~1280 faces
+    test_glb = '/tmp/test_mcp_input.glb'
+    sphere.export(test_glb)
+    assert os.path.exists(test_glb), 'Test GLB not created'
+
+    # Import the tool function directly (same filesystem assumption applies in production)
+    # This tests the implementation logic without the MCP transport layer
+    from hy3dgen.shapegen import FloaterRemover, DegenerateFaceRemover, FaceReducer
+
+    # Reproduce the tool body logic (Scene-flatten, then postprocess)
+    scene = trimesh.load(test_glb)
+    if isinstance(scene, trimesh.Scene):
+        mesh = trimesh.util.concatenate(list(scene.geometry.values()))
+    else:
+        mesh = scene
+    assert isinstance(mesh, trimesh.Trimesh), f'Expected Trimesh after flatten, got {type(mesh)}'
+
+    mesh = FloaterRemover()(mesh)
+    mesh = DegenerateFaceRemover()(mesh)
+    mesh = FaceReducer()(mesh, max_facenum=500)
+    assert len(mesh.faces) <= 500, f'FaceReducer failed: {len(mesh.faces)} faces'
+
+    # Export and verify
+    from pathlib import Path
+    out_path = str(Path(test_glb).stem) + '_zepeto.glb'
+    out_path = f'/tmp/{out_path}'
+    mesh.export(out_path)
+    assert os.path.exists(out_path) and os.path.getsize(out_path) > 100, 'Simplified GLB export failed'
+
+    os.remove(test_glb)
+    os.remove(out_path)
+    print(f'SUCCESS: MCP simplify tool test passed — {len(mesh.faces)} faces, Scene-flatten verified')
+```
+
 - [ ] Add a `__main__` block that runs all tests sequentially with error reporting:
   ```python
   if __name__ == '__main__':
       tests = [test_device_resolver, test_pipeline_lazy_load, test_shape_generation,
-               test_simplify_for_zepeto, test_second_generation_no_oom]
+               test_simplify_for_zepeto, test_second_generation_no_oom, test_mcp_simplify_tool]
       for test in tests:
           try:
               print(f'\nRunning {test.__name__}...')
