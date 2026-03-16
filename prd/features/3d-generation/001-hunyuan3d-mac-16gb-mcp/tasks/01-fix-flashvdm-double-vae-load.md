@@ -16,7 +16,7 @@ Patch `enable_flashvdm` in `Hunyuan3DDiTPipeline` to explicitly free the old VAE
   self.vae = None
   ```
 
-- [ ] Change the `ShapeVAE.from_pretrained` call to load to CPU first, then move to device:
+- [x] Change the `ShapeVAE.from_pretrained` call to load to CPU first, then move to device:
   ```python
   self.vae = ShapeVAE.from_pretrained(
       model_path, subfolder=subfolder,
