@@ -11,7 +11,7 @@ Create a Mac-optimized version of `api_server.py` that uses sequential loading, 
 
 - [x] Create `api_server_mac.py` by copying `api_server.py` and making these changes:
 
-- [ ] Modify `ModelWorker.__init__` to use sequential loading:
+- [x] Modify `ModelWorker.__init__` to use sequential loading:
   ```python
   def __init__(self, model_path='tencent/Hunyuan3D-2mini',
                subfolder='hunyuan3d-dit-v2-mini-turbo',
