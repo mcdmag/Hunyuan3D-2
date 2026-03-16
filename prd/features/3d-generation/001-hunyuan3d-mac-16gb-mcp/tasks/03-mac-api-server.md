@@ -31,7 +31,7 @@ Create a Mac-optimized version of `api_server.py` that uses sequential loading, 
       self.pipeline.enable_sequential_inference()
   ```
 
-- [ ] Modify `ModelWorker.generate` to use memory-safe defaults:
+- [x] Modify `ModelWorker.generate` to use memory-safe defaults:
   ```python
   params['octree_resolution'] = params.get('octree_resolution', 128)  # Was 256
   params['num_inference_steps'] = params.get('num_inference_steps', 5)
