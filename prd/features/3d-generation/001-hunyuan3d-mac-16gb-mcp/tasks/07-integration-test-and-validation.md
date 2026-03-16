@@ -241,7 +241,7 @@ def test_mcp_simplify_tool():
 
 ## Verification
 
-- [ ] Run `python -m py_compile tests/test_mac_pipeline.py` — exit code 0
+- [x] Run `python -m py_compile tests/test_mac_pipeline.py` — exit code 0
 - [ ] Run `python tests/test_mac_pipeline.py` — all 5 tests pass (requires model weights downloaded)
 - [ ] Peak MPS memory during test_shape_generation < 10GB (check test output)
 - [ ] Second generation completes without OOM
