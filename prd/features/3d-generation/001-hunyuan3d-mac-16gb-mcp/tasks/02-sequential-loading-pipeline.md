@@ -46,7 +46,7 @@ Modify the pipeline to load, run, and free each component (conditioner, DiT mode
       empty_cache()
   ```
 
-- [ ] Modify the `__call__` method (and `Hunyuan3DDiTFlowMatchingPipeline.__call__`) to support sequential mode. When `self._sequential` or `self._lazy` is True:
+- [x] Modify the `__call__` method (and `Hunyuan3DDiTFlowMatchingPipeline.__call__`) to support sequential mode. When `self._sequential` or `self._lazy` is True:
   1. Move `self.conditioner` to device → run `encode_cond` → move conditioner back to CPU → free cache
   2. Move `self.model` to device → run diffusion loop → move model back to CPU → free cache
   3. Move `self.vae` to device → run `_export` → move vae back to CPU → free cache
