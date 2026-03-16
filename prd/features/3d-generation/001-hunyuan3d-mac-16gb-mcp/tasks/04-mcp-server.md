@@ -122,7 +122,7 @@ async def simplify_for_zepeto(
   ```
   `FastMCP.run()` is synchronous and handles the stdio transport internally via `anyio.run(self.run_stdio_async)`. Alternatively: `import asyncio; asyncio.run(mcp.run_stdio_async())` — both are equivalent.
 
-- [ ] For `simplify_for_zepeto`, import the postprocessors directly (no HTTP call needed). Also validate `max_faces` range before processing:
+- [x] For `simplify_for_zepeto`, import the postprocessors directly (no HTTP call needed). Also validate `max_faces` range before processing:
   ```python
   from hy3dgen.shapegen import FloaterRemover, DegenerateFaceRemover, FaceReducer
   import trimesh
