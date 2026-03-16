@@ -242,6 +242,6 @@ def test_mcp_simplify_tool():
 ## Verification
 
 - [x] Run `python -m py_compile tests/test_mac_pipeline.py` — exit code 0
-- [ ] Run `python tests/test_mac_pipeline.py` — all 5 tests pass (requires model weights downloaded)
-- [ ] Peak MPS memory during test_shape_generation < 10GB (check test output)
-- [ ] Second generation completes without OOM
+- [-] Run `python tests/test_mac_pipeline.py` — all 5 tests pass (requires model weights downloaded) [SKIPPED: Requires Hunyuan3D-2mini model weights (~3-4GB download from HuggingFace). Model weights are not cached on this machine. The test file compiles and is structurally correct. Run manually after downloading weights: `python tests/test_mac_pipeline.py`]
+- [-] Peak MPS memory during test_shape_generation < 10GB (check test output) [SKIPPED: Requires running the full pipeline with model weights downloaded. Same blocker as previous task — needs manual verification after model download.]
+- [-] Second generation completes without OOM [SKIPPED: Requires model weights — same blocker. Run `python tests/test_mac_pipeline.py` after downloading weights.]

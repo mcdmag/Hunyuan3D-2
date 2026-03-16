@@ -1,10 +1,10 @@
 {
   "version": "1",
   "totalSessions": 0,
-  "totalTasksCompleted": 68,
+  "totalTasksCompleted": 69,
   "totalFeaturesCompleted": 0,
   "totalPrdsCreated": 1,
-  "totalTasksSkipped": 0,
+  "totalTasksSkipped": 3,
   "firstSessionDate": null,
   "lastSessionDate": null,
   "currentStreak": {
@@ -20,8 +20,8 @@
   "recentSessions": [
     {
       "date": "2026-03-16",
-      "tasksCompleted": 68,
-      "tasksSkipped": 0,
+      "tasksCompleted": 69,
+      "tasksSkipped": 3,
       "featureName": "001-hunyuan3d-mac-16gb-mcp",
       "countedTaskIds": [
         "0a5ce34df349",
@@ -91,7 +91,11 @@
         "29e61b25224b",
         "d73905d618a9",
         "c1d626e5b1e6",
-        "2562cf8c5f9a"
+        "2562cf8c5f9a",
+        "39c1ae98d99f",
+        "3a0708af1ed0",
+        "4b103fb3cd16",
+        "c29d719a1026"
       ]
     }
   ],
