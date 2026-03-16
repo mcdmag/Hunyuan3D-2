@@ -8,7 +8,7 @@ Patch `enable_flashvdm` in `Hunyuan3DDiTPipeline` to explicitly free the old VAE
 
 ## Checklist
 
-- [ ] In `hy3dgen/shapegen/pipelines.py`, modify the `enable_flashvdm` method. Before the `ShapeVAE.from_pretrained` call inside the `if replace_vae and model_name in turbo_vae_mapping:` block (around line 274-280), add:
+- [x] In `hy3dgen/shapegen/pipelines.py`, modify the `enable_flashvdm` method. Before the `ShapeVAE.from_pretrained` call inside the `if replace_vae and model_name in turbo_vae_mapping:` block (around line 274-280), add:
   ```python
   # Free old VAE before loading turbo replacement
   from hy3dgen.utils_device import free_model
