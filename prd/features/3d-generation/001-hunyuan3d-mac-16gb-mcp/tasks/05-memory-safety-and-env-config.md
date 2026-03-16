@@ -74,7 +74,7 @@ Add memory monitoring, safety guards, and environment configuration to prevent O
   HUNYUAN3D_PORT=8081
   ```
 
-- [ ] Add `psutil` to `requirements.txt` if not already present
+- [x] Add `psutil` to `requirements.txt` if not already present
 
 ## Verification
 
