@@ -67,7 +67,7 @@ Create a Mac-optimized version of `api_server.py` that uses sequential loading, 
   params['callback_steps'] = 1
   ```
 
-- [ ] Update the `/status/{uid}` endpoint to return `glb_path` (a server-side filesystem path) instead of `model_base64`. The existing `api_server.py` returns `model_base64` (base64-encoded binary) but the MCP server needs a file path, not binary data. Change the completed response to:
+- [x] Update the `/status/{uid}` endpoint to return `glb_path` (a server-side filesystem path) instead of `model_base64`. The existing `api_server.py` returns `model_base64` (base64-encoded binary) but the MCP server needs a file path, not binary data. Change the completed response to:
   ```python
   response = {'status': 'completed', 'glb_path': save_file_path}
   ```
