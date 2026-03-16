@@ -5,13 +5,13 @@
 | Sessions | 0 |
 | Current Streak | 0 days |
 | Longest Streak | 0 days |
-| Tasks Completed | 5 |
+| Tasks Completed | 6 |
 | Tasks Skipped | 0 |
 | Features Completed | 0 |
 | PRDs Created | 1 |
 | First Session | — |
 | Last Session | — |
-| Avg Tasks/Session (7d) | 5.0 |
+| Avg Tasks/Session (7d) | 6.0 |
 
 ## Milestones Achieved
 
