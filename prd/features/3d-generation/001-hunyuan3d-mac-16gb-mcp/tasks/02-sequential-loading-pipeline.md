@@ -100,7 +100,7 @@ Modify the pipeline to load, run, and free each component (conditioner, DiT mode
   ```
   Call this after each `.to(self.device)` in the sequential flow.
 
-- [ ] Propagate `lazy` parameter through `from_pretrained` and `from_single_file` class methods
+- [x] Propagate `lazy` parameter through `from_pretrained` and `from_single_file` class methods
 
 ## Verification
 
