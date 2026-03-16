@@ -144,6 +144,6 @@ async def simplify_for_zepeto(
 
 ## Verification
 
-- [ ] Run `python -m py_compile mcp_server.py` — exit code 0
+- [x] Run `python -m py_compile mcp_server.py` — exit code 0
 - [ ] Run `python -c "from mcp.server.fastmcp import FastMCP; print('FastMCP SDK available')"` — prints message (after installing mcp)
 - [ ] Run `grep -c '@mcp.tool' mcp_server.py` — returns 3 (three tools defined; the variable is `mcp = FastMCP(...)`, so the decorator is `@mcp.tool()`)
