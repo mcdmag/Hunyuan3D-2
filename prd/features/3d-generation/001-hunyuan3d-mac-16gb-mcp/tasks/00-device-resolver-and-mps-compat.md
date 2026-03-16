@@ -9,7 +9,7 @@ Create a device resolver utility and patch all hardcoded `device='cuda'` referen
 
 ## Checklist
 
-- [ ] Create `hy3dgen/utils_device.py` with the following functions:
+- [x] Create `hy3dgen/utils_device.py` with the following functions:
   ```python
   import gc
   import torch

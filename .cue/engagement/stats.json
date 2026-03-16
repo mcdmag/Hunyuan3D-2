@@ -1,0 +1,25 @@
+{
+  "version": "1",
+  "totalSessions": 0,
+  "totalTasksCompleted": 0,
+  "totalFeaturesCompleted": 0,
+  "totalPrdsCreated": 1,
+  "totalTasksSkipped": 0,
+  "firstSessionDate": null,
+  "lastSessionDate": null,
+  "currentStreak": {
+    "days": 0,
+    "startDate": "",
+    "lastActiveDate": ""
+  },
+  "longestStreak": {
+    "days": 0,
+    "startDate": "",
+    "lastActiveDate": ""
+  },
+  "recentSessions": [],
+  "milestones": {
+    "achieved": [],
+    "lastAchieved": null
+  }
+}

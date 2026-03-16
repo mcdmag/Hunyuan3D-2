@@ -167,3 +167,24 @@ gradio_cache/
 #  and can be added to the global gitignore or merged into this file.  For a more nuclear
 #  option (not recommended) you can uncomment the following to ignore the entire idea folder.
 #.idea/
+
+# cue:managed-ignore
+# Transient Cue runtime files (sessions, state, logs, search cache)
+# Memory (.cue/memory/) and search index (.cue/search/index.yml) are NOT ignored
+.cue/states/
+.cue/ports/
+.cue/sessions/
+.cue/logs/
+.cue/ralph-status/
+.cue/search/bun/
+.cue/search/qmd/
+.cue/state.json
+.cue/port
+.cue/ralph-loop-status.md
+.cue/ralph-recovery.json
+.cue/watchdog-prompt.txt
+.cue/watchdog-trigger
+.cue/features.json
+
+# Cue Search runtime artifacts (binary/generated — index.yml is tracked)
+.cue/search/symbols/
