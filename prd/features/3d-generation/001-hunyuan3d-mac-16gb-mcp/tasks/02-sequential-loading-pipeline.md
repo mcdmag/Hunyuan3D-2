@@ -89,7 +89,7 @@ Modify the pipeline to load, run, and free each component (conditioner, DiT mode
       empty_cache()
   ```
 
-- [ ] Add mixed-precision LayerNorm patching for MPS. After loading each component to device, if device is MPS, upcast LayerNorm layers to float32:
+- [x] Add mixed-precision LayerNorm patching for MPS. After loading each component to device, if device is MPS, upcast LayerNorm layers to float32:
   ```python
   def _patch_layernorms_for_mps(self, module):
       """Upcast LayerNorm to float32 on MPS for numerical stability."""
