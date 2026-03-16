@@ -243,6 +243,7 @@ class Hunyuan3DDiTPipeline:
         image_processor,
         device=None,
         dtype=torch.float16,
+        lazy=False,
         **kwargs
     ):
         device = device or get_device()
@@ -252,12 +253,36 @@ class Hunyuan3DDiTPipeline:
         self.conditioner = conditioner
         self.image_processor = image_processor
         self.kwargs = kwargs
-        self.to(device, dtype)
+        self._lazy = lazy
+        self._sequential = False
+        if not lazy:
+            self.to(device, dtype)
+        else:
+            self.device = torch.device(device) if isinstance(device, str) else device
+            self.dtype = dtype
+            self.vae.to('cpu', dtype)
+            self.model.to('cpu', dtype)
+            self.conditioner.to('cpu', dtype)
 
     def compile(self):
         self.vae = torch.compile(self.vae)
         self.model = torch.compile(self.model)
         self.conditioner = torch.compile(self.conditioner)
+
+    def enable_sequential_inference(self):
+        """Enable memory-efficient sequential inference for constrained devices."""
+        self._sequential = True
+        for component in [self.vae, self.model, self.conditioner]:
+            if component is not None:
+                component.to('cpu')
+        empty_cache()
+
+    def _patch_layernorms_for_mps(self, module):
+        """Upcast LayerNorm to float32 on MPS for numerical stability."""
+        if str(self.device) == 'mps':
+            for m in module.modules():
+                if isinstance(m, (torch.nn.LayerNorm, torch.nn.GroupNorm)):
+                    m.to(torch.float32)
 
     def enable_flashvdm(
         self,
@@ -723,6 +748,8 @@ class Hunyuan3DDiTFlowMatchingPipeline(Hunyuan3DDiTPipeline):
 
         self.set_surface_extractor(mc_algo)
 
+        _sequential = getattr(self, '_sequential', False) or getattr(self, '_lazy', False)
+
         device = self.device
         dtype = self.dtype
         do_classifier_free_guidance = guidance_scale >= 0 and not (
@@ -732,6 +759,13 @@ class Hunyuan3DDiTFlowMatchingPipeline(Hunyuan3DDiTPipeline):
 
         cond_inputs = self.prepare_image(image)
         image = cond_inputs.pop('image')
+
+        # === Stage 1: Conditioning ===
+        if _sequential:
+            import gc
+            self.conditioner.to(device)
+            self._patch_layernorms_for_mps(self.conditioner)
+
         cond = self.encode_cond(
             image=image,
             additional_cond_inputs=cond_inputs,
@@ -739,6 +773,11 @@ class Hunyuan3DDiTFlowMatchingPipeline(Hunyuan3DDiTPipeline):
             dual_guidance=False,
         )
         batch_size = image.shape[0]
+
+        if _sequential:
+            self.conditioner.to('cpu')
+            gc.collect()
+            empty_cache()
 
         # 5. Prepare timesteps
         # NOTE: this is slightly different from common usage, we start from 0.
@@ -755,7 +794,11 @@ class Hunyuan3DDiTFlowMatchingPipeline(Hunyuan3DDiTPipeline):
         if hasattr(self.model, 'guidance_embed') and \
             self.model.guidance_embed is True:
             guidance = torch.tensor([guidance_scale] * batch_size, device=device, dtype=dtype)
-            # logger.info(f'Using guidance embed with scale {guidance_scale}')
+
+        # === Stage 2: Diffusion Sampling ===
+        if _sequential:
+            self.model.to(device)
+            self._patch_layernorms_for_mps(self.model)
 
         with synchronize_timer('Diffusion Sampling'):
             for i, t in enumerate(tqdm(timesteps, disable=not enable_pbar, desc="Diffusion Sampling:")):
@@ -782,9 +825,26 @@ class Hunyuan3DDiTFlowMatchingPipeline(Hunyuan3DDiTPipeline):
                     step_idx = i // getattr(self.scheduler, "order", 1)
                     callback(step_idx, t, outputs)
 
-        return self._export(
+        if _sequential:
+            self.model.to('cpu')
+            gc.collect()
+            empty_cache()
+
+        # === Stage 3: VAE Decode ===
+        if _sequential:
+            self.vae.to(device)
+            self._patch_layernorms_for_mps(self.vae)
+
+        result = self._export(
             latents,
             output_type,
             box_v, mc_level, num_chunks, octree_resolution, mc_algo,
             enable_pbar=enable_pbar,
         )
+
+        if _sequential:
+            self.vae.to('cpu')
+            gc.collect()
+            empty_cache()
+
+        return result
