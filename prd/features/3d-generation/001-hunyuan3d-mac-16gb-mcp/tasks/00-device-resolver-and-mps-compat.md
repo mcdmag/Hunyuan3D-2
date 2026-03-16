@@ -46,7 +46,7 @@ Create a device resolver utility and patch all hardcoded `device='cuda'` referen
       return gen.manual_seed(seed)
   ```
 
-- [ ] In `hy3dgen/shapegen/pipelines.py`:
+- [x] In `hy3dgen/shapegen/pipelines.py`:
   - Change `from_single_file` default `device='cuda'` to `device=None` and resolve with `get_device()` if None
   - Change `from_pretrained` default `device='cuda'` to `device=None` and resolve with `get_device()` if None
   - Change `__init__` default `device='cuda'` to `device=None` and resolve with `get_device()` if None
