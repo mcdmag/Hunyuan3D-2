@@ -8,7 +8,7 @@ Add memory monitoring, safety guards, and environment configuration to prevent O
 
 ## Checklist
 
-- [ ] Add memory monitoring to `hy3dgen/utils_device.py`. **Do NOT add `import psutil` at the module top level** — this would break `import hy3dgen` on systems without psutil installed. Use a lazy import inside the function body instead:
+- [x] Add memory monitoring to `hy3dgen/utils_device.py`. **Do NOT add `import psutil` at the module top level** — this would break `import hy3dgen` on systems without psutil installed. Use a lazy import inside the function body instead:
   ```python
   def get_memory_info() -> dict:
       """Get current memory usage info for diagnostics."""
