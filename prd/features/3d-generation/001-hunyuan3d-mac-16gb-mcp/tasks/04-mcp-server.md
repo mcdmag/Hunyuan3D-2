@@ -103,7 +103,7 @@ async def simplify_for_zepeto(
     # Return {simplified_glb_path: str, face_count: int, vertex_count: int}
 ```
 
-- [ ] Use the `mcp` Python SDK (install via `pip install mcp`). Use **`FastMCP`** — NOT the low-level `Server` class. The `.tool()` decorator is only available on `FastMCP`. Server setup:
+- [x] Use the `mcp` Python SDK (install via `pip install mcp`). Use **`FastMCP`** — NOT the low-level `Server` class. The `.tool()` decorator is only available on `FastMCP`. Server setup:
   ```python
   from mcp.server.fastmcp import FastMCP
   import httpx
