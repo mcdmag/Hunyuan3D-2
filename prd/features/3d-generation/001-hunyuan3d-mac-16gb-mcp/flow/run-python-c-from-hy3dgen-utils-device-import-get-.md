@@ -1,8 +1,8 @@
-# Run `python -c "from hy3dgen.utils_device import get_device; print(get_device())"` — prints 'mps' on Mac
+# Run `python -c "from hy3dgen.utils_device import get_memory_info; print(get_memory_info())"` — prints memory dict
 
-Verification.
+Verify.
 
 ```mermaid
 flowchart LR
-    A[get_device] --> B[mps]
+    A[get_memory_info] --> B[dict with GB values]
 ```
