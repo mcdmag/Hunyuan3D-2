@@ -185,6 +185,59 @@ cd hy3dgen/texgen/differentiable_renderer
 python3 setup.py install
 ```
 
+### Mac 16GB Setup (Apple Silicon)
+
+For Macs with 16GB unified memory, use the optimized server:
+
+#### Quick Start
+```bash
+# Set MPS memory management
+export PYTORCH_MPS_HIGH_WATERMARK_RATIO=0.0
+
+# Start the inference server (auto-detects MPS)
+python api_server_mac.py --port 8081
+
+# In another terminal, start the MCP server (for Claude Code integration)
+python mcp_server.py
+```
+
+#### Memory Budget
+| Component | Memory |
+|-----------|--------|
+| macOS + system | ~3.5GB |
+| Hunyuan3D-2mini (peak) | ~5GB |
+| Blender | ~1-2GB |
+| **Total** | **~10GB** |
+
+#### Default Settings (optimized for 16GB)
+- Model: `tencent/Hunyuan3D-2mini` (0.6B params)
+- Octree resolution: 128 (use 256 for higher quality)
+- Inference steps: 5 (turbo mode)
+- Output: White mesh GLB (no texture generation)
+
+### MCP Server
+
+The MCP server exposes 3 tools for Claude Code to orchestrate 3D generation:
+
+| Tool | Input | Output | Description |
+|------|-------|--------|-------------|
+| `generate_from_image` | image_path, resolution, steps | job_id | Start async 3D mesh generation from a reference image |
+| `get_mesh_status` | job_id | status, progress, glb_path | Poll generation progress until complete |
+| `simplify_for_zepeto` | glb_path, max_faces | simplified_glb_path | Reduce mesh for Zepeto accessory poly budget (default 8K faces) |
+
+### Zepeto Workflow
+
+1. **Generate mesh** from reference image (automated via MCP)
+2. **Simplify** for Zepeto poly budget (automated, 8000 faces default)
+3. **Import** to Blender for retopology/cleanup (manual)
+4. **Export** FBX/GLB for Zepeto Studio (manual)
+
+### Troubleshooting (Mac)
+
+- **OOM on second generation**: Restart the server, or ensure `PYTORCH_MPS_HIGH_WATERMARK_RATIO=0.0` is set
+- **Degenerate mesh output**: Try `--octree_resolution 256` or reduce batch complexity
+- **Server not responding**: Check if port 8081 is already in use (`lsof -i :8081`)
+
 ### Code Usage
 
 We designed a diffusers-like API to use our shape generation model - Hunyuan3D-DiT and texture synthesis model -
