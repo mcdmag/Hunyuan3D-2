@@ -7,7 +7,7 @@
 | Longest Streak | 0 days |
 | Tasks Completed | 69 |
 | Tasks Skipped | 3 |
-| Features Completed | 0 |
+| Features Completed | 1 |
 | PRDs Created | 1 |
 | First Session | — |
 | Last Session | — |
