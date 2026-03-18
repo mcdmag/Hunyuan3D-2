@@ -147,28 +147,29 @@ class ModelWorker:
     def __init__(self,
                  model_path='tencent/Hunyuan3D-2mini',
                  tex_model_path='tencent/Hunyuan3D-2',
-                 subfolder='hunyuan3d-dit-v2-mini-turbo',
+                 subfolder='hunyuan3d-dit-v2-0',
                  device='cuda',
                  enable_tex=False):
         self.model_path = model_path
+        self.tex_model_path = tex_model_path
+        self.subfolder = subfolder
         self.worker_id = worker_id
         self.device = device
+        self.enable_tex = enable_tex
         logger.info(f"Loading the model {model_path} on worker {worker_id} ...")
 
         self.rembg = BackgroundRemover()
         self.pipeline = Hunyuan3DDiTFlowMatchingPipeline.from_pretrained(
             model_path,
             subfolder=subfolder,
+            variant='fp16',
             use_safetensors=True,
             device=device,
         )
-        self.pipeline.enable_flashvdm(mc_algo='mc')
-        # self.pipeline_t2i = HunyuanDiTPipeline(
-        #     'Tencent-Hunyuan/HunyuanDiT-v1.1-Diffusers-Distilled',
-        #     device=device
-        # )
         if enable_tex:
-            self.pipeline_tex = Hunyuan3DPaintPipeline.from_pretrained(tex_model_path)
+            self.pipeline_tex = Hunyuan3DPaintPipeline.from_pretrained(
+                tex_model_path, subfolder='hunyuan3d-paint-v2-0'
+            )
 
     def get_queue_length(self):
         if model_semaphore is None:
@@ -185,13 +186,15 @@ class ModelWorker:
 
     @torch.inference_mode()
     def generate(self, uid, params):
+        import time
+
         if 'image' in params:
             image = params["image"]
             image = load_image_from_base64(image)
         else:
             if 'text' in params:
-                text = params["text"]
-                image = self.pipeline_t2i(text)
+                raise ValueError("Text-only prompts not supported — please provide an image. "
+                    "Use an external text-to-image tool to generate a reference image first.")
             else:
                 raise ValueError("No input image or text provided")
 
@@ -207,16 +210,32 @@ class ModelWorker:
             params['num_inference_steps'] = params.get("num_inference_steps", 5)
             params['guidance_scale'] = params.get('guidance_scale', 5.0)
             params['mc_algo'] = 'mc'
-            import time
             start_time = time.time()
             mesh = self.pipeline(**params)[0]
-            logger.info("--- %s seconds ---" % (time.time() - start_time))
+            logger.info("Shape generation: --- %s seconds ---" % (time.time() - start_time))
 
         if params.get('texture', False):
+            # Free shape model VRAM before loading texture model
+            del self.pipeline
+            torch.cuda.empty_cache()
+
             mesh = FloaterRemover()(mesh)
             mesh = DegenerateFaceRemover()(mesh)
             mesh = FaceReducer()(mesh, max_facenum=params.get('face_count', 40000))
+            start_time = time.time()
             mesh = self.pipeline_tex(mesh, image)
+            logger.info("Texture generation: --- %s seconds ---" % (time.time() - start_time))
+
+            # Free texture model, reload shape model for next request
+            del self.pipeline_tex
+            torch.cuda.empty_cache()
+            self.pipeline = Hunyuan3DDiTFlowMatchingPipeline.from_pretrained(
+                self.model_path, subfolder=self.subfolder, variant='fp16',
+                use_safetensors=True, device=self.device,
+            )
+            self.pipeline_tex = Hunyuan3DPaintPipeline.from_pretrained(
+                self.tex_model_path, subfolder='hunyuan3d-paint-v2-0'
+            )
 
         type = params.get('type', 'glb')
         with tempfile.NamedTemporaryFile(suffix=f'.{type}', delete=False) as temp_file:
